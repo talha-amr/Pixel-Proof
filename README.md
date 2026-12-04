@@ -1,56 +1,47 @@
-# Welcome to your Expo app 👋
+# PixelProof
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+PixelProof is a mobile-first website feedback demo. A client joins a project, marks one point on a sample screenshot, and submits an issue. The project admin reviews issues and updates their status.
 
-## Get started
+## Run the app
 
-1. Install dependencies
+Install dependencies with `npm install`, then start Expo with `npx expo start`.
 
-   ```bash
-   npm install
-   ```
+The opening screen is the sign-in page. It defaults to **Admin**; choose **Client** to try the client flow. Use either Demo button for one-tap access, or enter any email and a password of at least four characters. This is demo access, not real authentication.
 
-2. Start the app
+## Screen and file map
 
-   ```bash
-   npx expo start
-   ```
+| Screen | Route file | What it does |
+| --- | --- | --- |
+| Sign in | `src/app/index.js` | Select Admin or Client and enter the demo workspace. |
+| Projects | `src/app/(tabs)/projects.js` | Admin creates a project; Client joins with its code. Both browse available projects. |
+| Profile | `src/app/(tabs)/profile.js` | Shows the signed-in demo role and provides sign out. |
+| Project issues | `src/app/project/[id].js` | Shows project details and issue list; Client can start a report. |
+| New report | `src/app/report/[id].js` | Client selects the sample screenshot, places one pin, and fills in issue details. |
+| Issue details | `src/app/issue/[id].js` | Shows the report; Admin can change status and assignment. |
 
-In the output, you'll find options to open the app in a
+Expo Router maps files under `src/app/` to routes. `src/app/_layout.js` provides the app-wide navigation stack; `src/app/(tabs)/_layout.js` provides Projects and Profile tabs.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Shared UI components
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+The shared components are in `src/components/UI.js`. Screens import these building blocks instead of repeating their implementation:
 
-## Get a fresh project
+- `C` and `s` provide shared colors and styles.
+- `Screen`, `Header`, and `Brand` provide common page structure and branding.
+- `Button`, `Field`, `Chip`, and `Badge` provide reusable controls and labels.
+- `Empty` and `IssueCard` display project/report lists and empty states.
+- `Screenshot` displays the sample image and its optional report pin.
 
-When you're ready, run:
+App state and demo records are in `src/context/` and `src/data/`.
 
-```bash
-npm run reset-project
-```
+## Demo flow and data
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+1. Sign in as Admin and create a project with a name and website URL. Note the join code shown on the project screen; sharing it is manual.
+2. Sign out, choose Client, and join with that code.
+3. Open the project, create an issue using the sample screenshot, and submit it.
+4. Sign out and return as Admin to review the issue and change its status.
 
-### Other setup steps
+`src/data/demo.js` contains the sample projects and issues. `src/context/AppContext.js` holds the current demo user and manages project/report actions. The sample screenshot remains in the root `assets/` folder. Changes are kept in app memory and reset when the app reloads; there is no server or persistent login.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+In this demo, **Admin** is the in-app project owner/developer. It is not a separate web dashboard.
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The default Expo structure keeps `src/app/`, `src/components/`, `src/constants/`, and `src/hooks/` under `src/`, with app assets at the project root. `scripts/reset-project.js` is the template's starter-reset script. `dist/` is generated by a web export and is not source code.
