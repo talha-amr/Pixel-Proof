@@ -45,7 +45,7 @@ export default function Profile() {
         <View style={s.divider} />
         <View style={s.between}>
           <Text style={s.subtitle}>Data source</Text>
-          <Text style={s.bodyText}>Sample data stored in memory</Text>
+          <Text style={s.bodyText}>Supabase database and Storage</Text>
         </View>
       </View>
 
