@@ -18,7 +18,7 @@ import {
 export default function ProjectIssues() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
-  const { user, projects, issues } = useApp();
+  const { user, projects, issues, loading } = useApp();
   const [filter, setFilter] = useState('All');
 
   const project = projects.find(item => item.id === id);
@@ -27,6 +27,14 @@ export default function ProjectIssues() {
     filter === 'All'
       ? projectIssues
       : projectIssues.filter(issue => issue.status === filter);
+
+  if (loading) {
+    return (
+      <Screen header={<Header title="Project" onBack={() => router.back()} />}>
+        <Empty title="Loading project" description="Loading project data..." />
+      </Screen>
+    );
+  }
 
   if (!project) {
     return (

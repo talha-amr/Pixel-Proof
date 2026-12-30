@@ -59,6 +59,7 @@ export function AppProvider({ children }) {
   const [projects, setProjects] = useState([]);
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(true);
   const [error, setError] = useState('');
 
   async function loadProfile(authUser) {
@@ -68,6 +69,7 @@ export function AppProvider({ children }) {
       setProjects([]);
       setIssues([]);
       setLoading(false);
+      setDataLoading(false);
       return;
     }
     const { data, error: profileError } = await supabase
@@ -126,9 +128,10 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     if (!user) return;
-    Promise.all([refreshProjects(), refreshIssues()]).catch(nextError =>
-      setError(nextError.message),
-    );
+    setDataLoading(true);
+    Promise.all([refreshProjects(), refreshIssues()])
+      .catch(nextError => setError(nextError.message))
+      .finally(() => setDataLoading(false));
     const channel = supabase
       .channel('pixelproof-issues')
       .on(
@@ -258,7 +261,7 @@ export function AppProvider({ children }) {
       user,
       projects,
       issues,
-      loading,
+      loading: loading || dataLoading,
       error,
       login,
       register,
@@ -271,7 +274,7 @@ export function AppProvider({ children }) {
       refreshProjects,
       refreshIssues,
     }),
-    [session, user, projects, issues, loading, error],
+    [session, user, projects, issues, loading, dataLoading, error],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

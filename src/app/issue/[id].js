@@ -19,7 +19,14 @@ import {
 export default function IssueDetails() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
-  const { user, projects, issues, updateIssue, getSignedImageUrl } = useApp();
+  const {
+    user,
+    projects,
+    issues,
+    loading,
+    updateIssue,
+    getSignedImageUrl,
+  } = useApp();
   const [imageUrl, setImageUrl] = useState('');
   const [imageError, setImageError] = useState('');
   const [updateError, setUpdateError] = useState('');
@@ -47,6 +54,18 @@ export default function IssueDetails() {
         setImageError(nextError.message || 'Unable to load screenshot.');
       });
   }, [issue?.image_path]);
+
+  if (loading) {
+    return (
+      <Screen
+        header={
+          <Header title="Issue details" onBack={() => router.back()} />
+        }
+      >
+        <Empty title="Loading issue" description="Loading project data..." />
+      </Screen>
+    );
+  }
 
   if (!issue) {
     return (

@@ -20,7 +20,7 @@ import {
 export default function NewReport() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
-  const { user, projects, addIssue } = useApp();
+  const { user, projects, loading, addIssue } = useApp();
   const [selected, setSelected] = useState(false);
   const [imageUri, setImageUri] = useState('');
   const [mimeType, setMimeType] = useState('image/jpeg');
@@ -65,6 +65,16 @@ export default function NewReport() {
     } catch (nextError) {
       setError(nextError.message || 'Unable to submit report.');
     }
+  }
+
+  if (loading) {
+    return (
+      <Screen
+        header={<Header title="New report" onBack={() => router.back()} />}
+      >
+        <Empty title="Loading project" description="Loading project data..." />
+      </Screen>
+    );
   }
 
   if (!project || user?.role !== 'Client') {
