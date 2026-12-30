@@ -1,23 +1,32 @@
 # PixelProof
 
-PixelProof is a mobile-first website feedback demo. A client joins a project, marks one point on a sample screenshot, and submits an issue. The project admin reviews issues and updates their status.
+PixelProof is a mobile-first website feedback app. A Client joins a Developer's project, uploads a screenshot, places one or more pins, and submits an issue. The project Developer reviews the issue, changes its status, and can reopen resolved issues.
 
 ## Run the app
 
 Install dependencies with `npm install`, then start Expo with `npx expo start`.
 
-The opening screen is the sign-in page. It defaults to **Admin**; choose **Client** to try the client flow. Use either Demo button for one-tap access, or enter any email and a password of at least four characters. This is demo access, not real authentication.
+The opening screen supports Supabase email/password registration and login. Register as **Client** or **Developer**. Email confirmation is disabled for this project, so registration signs the user in immediately.
+
+Create `.env.local` in the project root:
+
+```env
+EXPO_PUBLIC_SUPABASE_URL=https://weyricjgbnkchnadgsky.supabase.co
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+```
+
+Use the project publishable key, never the service-role key.
 
 ## Screen and file map
 
 | Screen | Route file | What it does |
 | --- | --- | --- |
-| Sign in | `src/app/index.js` | Select Admin or Client and enter the demo workspace. |
-| Projects | `src/app/(tabs)/projects.js` | Admin creates a project; Client joins with its code. Both browse available projects. |
+| Sign in/register | `src/app/index.js` | Supabase email/password access with Client or Developer role. |
+| Projects | `src/app/(tabs)/projects.js` | Developer creates a project; Client joins with its code. Both browse available projects. |
 | Profile | `src/app/(tabs)/profile.js` | Shows the signed-in demo role and provides sign out. |
 | Project issues | `src/app/project/[id].js` | Shows project details and issue list; Client can start a report. |
-| New report | `src/app/report/[id].js` | Client selects the sample screenshot, places one pin, and fills in issue details. |
-| Issue details | `src/app/issue/[id].js` | Shows the report; Admin can change status and assignment. |
+| New report | `src/app/report/[id].js` | Client picks a gallery screenshot, places multiple pins, uploads the image, and fills in issue details. |
+| Issue details | `src/app/issue/[id].js` | Shows the report and pins; Developer changes status and can reopen resolved issues. |
 
 Expo Router maps files under `src/app/` to routes. `src/app/_layout.js` provides the app-wide navigation stack; `src/app/(tabs)/_layout.js` provides Projects and Profile tabs.
 
@@ -29,19 +38,24 @@ The shared components are in `src/components/UI.js`. Screens import these buildi
 - `Screen`, `Header`, and `Brand` provide common page structure and branding.
 - `Button`, `Field`, `Chip`, and `Badge` provide reusable controls and labels.
 - `Empty` and `IssueCard` display project/report lists and empty states.
-- `Screenshot` displays the sample image and its optional report pin.
+- `Screenshot` displays a local or Supabase image and its numbered report pins.
 
 App state and demo records are in `src/context/` and `src/data/`.
 
-## Demo flow and data
+## Supabase flow and data
 
-1. Sign in as Admin and create a project with a name and website URL. Note the join code shown on the project screen; sharing it is manual.
-2. Sign out, choose Client, and join with that code.
-3. Open the project, create an issue using the sample screenshot, and submit it.
-4. Sign out and return as Admin to review the issue and change its status.
+1. Register as Developer and create a project with a name and website URL. Note the join code shown on the project screen.
+2. Register as Client and join the project with that code.
+3. Open the project, choose a gallery screenshot, place one or more pins, enter issue details, and submit.
+4. The screenshot uploads to private Supabase Storage. Issue records and pins are saved in Supabase PostgreSQL.
+5. Sign in as Developer to review the issue and change status between Open, In Progress, and Resolved.
+6. A resolved issue can be reopened by the Developer.
+7. Supabase Realtime updates connected issue screens when status changes.
 
-`src/data/demo.js` contains the sample projects and issues. `src/context/AppContext.js` holds the current demo user and manages project/report actions. The sample screenshot remains in the root `assets/` folder. Changes are kept in app memory and reset when the app reloads; there is no server or persistent login.
+`src/context/AppContext.js` manages the authenticated user and Supabase project/report actions. `src/lib/supabase.js` creates the Expo Supabase client. `supabase/migrations/` contains the database schema, RLS policies, Storage policy fix, and Realtime publication.
 
-In this demo, **Admin** is the in-app project owner/developer. It is not a separate web dashboard.
+The project creator is the project's Developer and automatic assignee. The first full version has one Developer per project. Multiple developers and assignment dropdowns are intentionally not included.
+
+The static demo remains available on the `static-demo` branch. The `supabase-full` branch contains the real Supabase-backed project.
 
 The default Expo structure keeps `src/app/`, `src/components/`, `src/constants/`, and `src/hooks/` under `src/`, with app assets at the project root. `scripts/reset-project.js` is the template's starter-reset script. `dist/` is generated by a web export and is not source code.
