@@ -26,7 +26,7 @@ export default function Projects() {
     `${project.name} ${project.url}`.toLowerCase().includes(query),
   );
 
-  const isAdmin = user?.role === 'Admin' || user?.role === 'Developer';
+  const isDeveloper = user?.role === 'Developer';
   const total = issues.filter(issue =>
     projects.some(project => project.id === issue.projectId),
   );
@@ -39,21 +39,24 @@ export default function Projects() {
     setDialog(true);
   }
 
-  function submit() {
-    if (isAdmin) {
-      if (!name.trim() || !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(url.trim())) {
-        setError('Enter a project name and a full http(s) website URL.');
+  async function submit() {
+    setError('');
+    try {
+      if (isDeveloper) {
+        if (!name.trim() || !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(url.trim())) {
+          setError('Enter a project name and a full http(s) website URL.');
+          return;
+        }
+        await createProject(name.trim(), url.trim());
+      } else if (!(await joinProject(code))) {
+        setError('Code not found.');
         return;
       }
-
-      createProject(name.trim(), url.trim());
-    } else if (!joinProject(code)) {
-      setError('Code not found. Try ORBIT24 for the demo.');
-      return;
+      setSearch('');
+      setDialog(false);
+    } catch (nextError) {
+      setError(nextError.message || 'Unable to continue.');
     }
-
-    setSearch('');
-    setDialog(false);
   }
 
   return (
@@ -106,8 +109,8 @@ export default function Projects() {
       </View>
 
       <Button
-        title={isAdmin ? 'Create project' : 'Join a project'}
-        icon={isAdmin ? 'add-circle-outline' : 'enter-outline'}
+        title={isDeveloper ? 'Create project' : 'Join a project'}
+        icon={isDeveloper ? 'add-circle-outline' : 'enter-outline'}
         onPress={openDialog}
       />
       <Field
@@ -209,7 +212,7 @@ export default function Projects() {
             <View style={styles.sheet}>
               <View style={s.between}>
                 <Text style={s.h2}>
-                  {isAdmin ? 'Create a project' : 'Join a project'}
+                  {isDeveloper ? 'Create a project' : 'Join a project'}
                 </Text>
                 <Pressable
                   onPress={() => setDialog(false)}
@@ -219,11 +222,11 @@ export default function Projects() {
                 </Pressable>
               </View>
               <Text style={s.subtitle}>
-                {isAdmin
+                {isDeveloper
                   ? 'Set up a new website review workspace.'
                   : 'Enter a code shared by your developer.'}
               </Text>
-              {isAdmin ? (
+              {isDeveloper ? (
                 <>
                   <Field
                     label="Project name"
@@ -251,7 +254,7 @@ export default function Projects() {
               )}
               {!!error && <Text style={s.error}>{error}</Text>}
               <Button
-                title={isAdmin ? 'Create project' : 'Join project'}
+                title={isDeveloper ? 'Create project' : 'Join project'}
                 onPress={submit}
               />
               <Button

@@ -331,7 +331,8 @@ export function IssueCard({ issue, onPress }) {
   );
 }
 
-export function Screenshot({ pin, onPin }) {
+export function Screenshot({ pin, pins, onPin, onPins, source }) {
+  const activePins = pins || (pin ? [pin] : []);
   return (
     <View
       style={{
@@ -365,12 +366,17 @@ export function Screenshot({ pin, onPin }) {
           Sample website screenshot
         </Text>
       </View>
-      <ScreenshotImage pin={pin} onPin={onPin} />
+      <ScreenshotImage
+        pins={activePins}
+        onPin={onPin}
+        onPins={onPins}
+        source={source}
+      />
     </View>
   );
 }
 
-function ScreenshotImage({ pin, onPin }) {
+function ScreenshotImage({ pins, onPin, onPins, source }) {
   const [size, setSize] = React.useState({ width: 1, height: 1 });
 
   function placePin(event) {
@@ -405,15 +411,20 @@ function ScreenshotImage({ pin, onPin }) {
       return;
     }
 
-    onPin({
+    const nextPin = {
       x: Math.max(0, Math.min(1, locationX / width)),
       y: Math.max(0, Math.min(1, locationY / height)),
-    });
+    };
+    if (onPins) {
+      onPins([...pins, nextPin]);
+    } else if (onPin) {
+      onPin(nextPin);
+    }
   }
 
   return (
     <Pressable
-      disabled={!onPin}
+      disabled={!onPin && !onPins}
       onLayout={event => setSize(event.nativeEvent.layout)}
       onPress={placePin}
       style={{
@@ -424,12 +435,17 @@ function ScreenshotImage({ pin, onPin }) {
     >
       <Image
         pointerEvents="none"
-        source={require('../../assets/sample.png')}
+        source={
+          source === undefined
+            ? require('../../assets/sample.png')
+            : source
+        }
         style={{ width: '100%', height: '100%' }}
         resizeMode="stretch"
       />
-      {pin && (
+      {pins.map((pin, index) => (
         <View
+          key={`${pin.x}-${pin.y}-${index}`}
           pointerEvents="none"
           style={{
             position: 'absolute',
@@ -447,10 +463,10 @@ function ScreenshotImage({ pin, onPin }) {
           }}
         >
           <Text style={{ color: 'white', fontWeight: '800', fontSize: 12 }}>
-            1
+            {index + 1}
           </Text>
         </View>
-      )}
+      ))}
     </Pressable>
   );
 }

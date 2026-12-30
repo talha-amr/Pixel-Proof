@@ -4,29 +4,34 @@ import { useRouter } from 'expo-router';
 import { useApp } from '../context/AppContext';
 import { C, s, Screen, Brand, Button, Field, Icon } from '../components/UI';
 
-const roles = ['Admin', 'Client'];
+const roles = ['Client', 'Developer'];
 
 export default function AccountAccess() {
   const router = useRouter();
-  const { login } = useApp();
-  const [role, setRole] = useState('Admin');
+  const { login, register } = useApp();
+  const [mode, setMode] = useState('login');
+  const [role, setRole] = useState('Client');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  function continueToProjects(selectedRole, selectedEmail = email) {
-    login(selectedEmail, selectedRole);
-    router.replace('/(tabs)/projects');
-  }
-
-  function submit() {
-    if (!email.trim().includes('@') || password.length < 4) {
-      setError('Enter an email and a password of at least 4 characters.');
+  async function submit() {
+    if (!email.trim().includes('@') || password.length < 6) {
+      setError('Enter an email and a password of at least 6 characters.');
       return;
     }
     setError('');
-    continueToProjects(role);
+    try {
+      if (mode === 'login') {
+        await login(email.trim(), password);
+      } else {
+        await register(email.trim(), password, role);
+      }
+      router.replace('/(tabs)/projects');
+    } catch (nextError) {
+      setError(nextError.message || 'Unable to continue.');
+    }
   }
 
   return (
@@ -46,12 +51,17 @@ export default function AccountAccess() {
       </View>
 
       <View>
-        <Text style={s.title}>Sign in</Text>
-        <Text style={s.subtitle}>Choose a demo role to open its workspace.</Text>
+        <Text style={s.title}>{mode === 'login' ? 'Sign in' : 'Create account'}</Text>
+        <Text style={s.subtitle}>
+          {mode === 'login'
+            ? 'Sign in to your PixelProof workspace.'
+            : 'Register as a Client or Developer.'}
+        </Text>
       </View>
 
-      <View>
-        <Text style={s.label}>Continue as</Text>
+      {mode === 'register' && (
+        <View>
+        <Text style={s.label}>Register as</Text>
         <View style={s.row}>
           {roles.map(item => (
             <Pressable
@@ -76,12 +86,15 @@ export default function AccountAccess() {
               </View>
               <Text style={{ fontWeight: '700', color: C.dark }}>{item}</Text>
               <Text style={s.small}>
-                {item === 'Client' ? 'Join projects and report issues' : 'Manage projects and issues'}
+                {item === 'Client'
+                  ? 'Join projects and report issues'
+                  : 'Create projects and manage issues'}
               </Text>
             </Pressable>
           ))}
         </View>
-      </View>
+        </View>
+      )}
 
       <Field
         label="Email address"
@@ -108,25 +121,23 @@ export default function AccountAccess() {
       </View>
 
       {!!error && <Text style={s.error}>{error}</Text>}
-      <Button title="Sign in" icon="arrow-forward" onPress={submit} />
+      <Button
+        title={mode === 'login' ? 'Sign in' : 'Create account'}
+        icon="arrow-forward"
+        onPress={submit}
+      />
       <Text style={[s.small, { textAlign: 'center' }]}>
-        Demo access only. Any email and password with at least 4 characters works.
+        Supabase email/password authentication.
       </Text>
       <View style={s.divider} />
-      <View style={s.row}>
-        <Button
-          style={{ flex: 1 }}
-          secondary
-          title="Demo admin"
-          onPress={() => continueToProjects('Admin', 'admin@pixelproof.demo')}
-        />
-        <Button
-          style={{ flex: 1 }}
-          secondary
-          title="Demo client"
-          onPress={() => continueToProjects('Client', 'client@pixelproof.demo')}
-        />
-      </View>
+      <Button
+        secondary
+        title={mode === 'login' ? 'Create a new account' : 'I already have an account'}
+        onPress={() => {
+          setMode(mode === 'login' ? 'register' : 'login');
+          setError('');
+        }}
+      />
     </Screen>
   );
 }

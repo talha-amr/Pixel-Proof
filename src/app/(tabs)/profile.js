@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useApp } from '../../context/AppContext';
@@ -7,10 +7,16 @@ import { C, s, Screen, Button, Icon } from '../../components/UI';
 export default function Profile() {
   const { user, logout } = useApp();
   const router = useRouter();
+  const [error, setError] = useState('');
 
-  function signOut() {
-    logout();
-    router.replace('/');
+  async function signOut() {
+    setError('');
+    try {
+      await logout();
+      router.replace('/');
+    } catch (nextError) {
+      setError(nextError.message || 'Unable to sign out.');
+    }
   }
 
   return (
@@ -49,6 +55,7 @@ export default function Profile() {
         icon="log-out-outline"
         onPress={signOut}
       />
+      {!!error && <Text style={s.error}>{error}</Text>}
       <Text style={[s.small, { textAlign: 'center' }]}>
         Sign back in as another role to try the other workflow.
       </Text>

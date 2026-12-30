@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp } from '../../context/AppContext';
 import { severities } from '../../data/demo';
@@ -21,27 +22,49 @@ export default function NewReport() {
   const { id } = useLocalSearchParams();
   const { user, projects, addIssue } = useApp();
   const [selected, setSelected] = useState(false);
-  const [pin, setPin] = useState(null);
+  const [imageUri, setImageUri] = useState('');
+  const [mimeType, setMimeType] = useState('image/jpeg');
+  const [pins, setPins] = useState([]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [severity, setSeverity] = useState('Medium');
   const [expected, setExpected] = useState('');
+  const [error, setError] = useState('');
 
   const project = projects.find(item => item.id === id);
   const isValid =
-    selected && pin && title.trim() && description.trim() && expected.trim();
+    selected && imageUri && pins.length > 0 && title.trim() && description.trim() && expected.trim();
 
-  function submit() {
-    if (!isValid) return;
-
-    addIssue(id, {
-      title: title.trim(),
-      description: description.trim(),
-      expected: expected.trim(),
-      severity,
-      pin,
+  async function pickImage() {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
     });
-    router.back();
+    if (result.canceled) return;
+    const asset = result.assets[0];
+    setImageUri(asset.uri);
+    setMimeType(asset.mimeType || 'image/jpeg');
+    setPins([]);
+    setSelected(true);
+  }
+
+  async function submit() {
+    if (!isValid) return;
+    setError('');
+    try {
+      await addIssue(id, {
+        title: title.trim(),
+        description: description.trim(),
+        expected: expected.trim(),
+        severity,
+        pins,
+        imageUri,
+        mimeType,
+      });
+      router.back();
+    } catch (nextError) {
+      setError(nextError.message || 'Unable to submit report.');
+    }
   }
 
   if (!project || user?.role !== 'Client') {
@@ -72,20 +95,25 @@ export default function NewReport() {
           <Icon name="image-outline" color={C.primary} />
         </View>
         <Text style={s.subtitle}>
-          Choose the bundled demo image, then tap once on the problem area to
-          place a pin.
+          Choose a screenshot, then tap the problem areas to place pins.
         </Text>
         {selected ? (
           <>
-            <Screenshot pin={pin} onPin={setPin} />
+            <Screenshot
+              pins={pins}
+              onPins={setPins}
+              source={{ uri: imageUri }}
+            />
             <View style={s.between}>
               <Text style={s.small}>
-                {pin ? 'Pin placed · Tap to move' : 'Tap the image to place a pin'}
+                {pins.length
+                  ? `${pins.length} pin${pins.length === 1 ? '' : 's'} placed · Tap to add`
+                  : 'Tap the image to place a pin'}
               </Text>
               <Pressable
                 onPress={() => {
                   setSelected(false);
-                  setPin(null);
+                  setPins([]);
                 }}
               >
                 <Text
@@ -98,7 +126,7 @@ export default function NewReport() {
           </>
         ) : (
           <Pressable
-            onPress={() => setSelected(true)}
+            onPress={pickImage}
             style={{
               borderWidth: 1,
               borderStyle: 'dashed',
@@ -112,9 +140,9 @@ export default function NewReport() {
           >
             <Icon name="cloud-upload-outline" color={C.primary} size={30} />
             <Text style={{ fontWeight: '700', color: C.primary }}>
-              Use sample screenshot
+              Choose screenshot
             </Text>
-            <Text style={s.small}>Local image · No upload required</Text>
+            <Text style={s.small}>Gallery image · Upload to Supabase</Text>
           </Pressable>
         )}
       </View>
@@ -162,8 +190,9 @@ export default function NewReport() {
         disabled={!isValid}
         onPress={submit}
       />
+      {!!error && <Text style={s.error}>{error}</Text>}
       <Text style={[s.small, { textAlign: 'center' }]}>
-        Demo only. The report is stored in memory until the app reloads.
+        The screenshot and pins are stored in Supabase.
       </Text>
     </Screen>
   );

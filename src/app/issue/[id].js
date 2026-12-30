@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp } from '../../context/AppContext';
@@ -10,6 +10,7 @@ import {
   Header,
   Chip,
   Badge,
+  Button,
   Screenshot,
   Empty,
   Icon,
@@ -18,11 +19,34 @@ import {
 export default function IssueDetails() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
-  const { user, projects, issues, updateIssue } = useApp();
+  const { user, projects, issues, updateIssue, getSignedImageUrl } = useApp();
+  const [imageUrl, setImageUrl] = useState('');
+  const [imageError, setImageError] = useState('');
+  const [updateError, setUpdateError] = useState('');
   const issue = issues.find(
     item => item.id === id && projects.some(project => project.id === item.projectId),
   );
-  const isAdmin = user?.role === 'Admin' || user?.role === 'Developer';
+  const isDeveloper = user?.role === 'Developer';
+
+  async function changeStatus(status) {
+    setUpdateError('');
+    try {
+      await updateIssue(issue.id, { status });
+    } catch (nextError) {
+      setUpdateError(nextError.message || 'Unable to update issue.');
+    }
+  }
+
+  useEffect(() => {
+    if (!issue?.image_path) return;
+    setImageError('');
+    getSignedImageUrl(issue.image_path)
+      .then(setImageUrl)
+      .catch(nextError => {
+        setImageUrl('');
+        setImageError(nextError.message || 'Unable to load screenshot.');
+      });
+  }, [issue?.image_path]);
 
   if (!issue) {
     return (
@@ -59,8 +83,15 @@ export default function IssueDetails() {
           <Text style={s.h2}>Screenshot</Text>
           <Icon name="location-outline" color={C.primary} />
         </View>
-        <Screenshot pin={issue.pin} />
-        <Text style={s.small}>Pin 1 · Reported problem area</Text>
+        <Screenshot
+          pins={issue.pins || []}
+          source={imageUrl ? { uri: imageUrl } : null}
+        />
+        <Text style={s.small}>
+          {issue.pins?.length || 0} pin
+          {issue.pins?.length === 1 ? '' : 's'} · Reported problem areas
+        </Text>
+        {!!imageError && <Text style={s.error}>{imageError}</Text>}
       </View>
 
       <View style={s.card}>
@@ -74,9 +105,12 @@ export default function IssueDetails() {
       <View style={s.card}>
         <Text style={s.h2}>Issue information</Text>
         {[
-          ['Reported by', issue.reporter],
+          [
+            'Reported by',
+            issue.reporter === user?.id ? user.name : 'Project client',
+          ],
           ['Date', issue.date],
-          ['Assigned to', issue.assignee],
+          ['Assigned to', 'Project developer'],
         ].map(([label, value]) => (
           <View key={label} style={s.between}>
             <Text style={s.subtitle}>{label}</Text>
@@ -95,7 +129,7 @@ export default function IssueDetails() {
         ))}
       </View>
 
-      {isAdmin ? (
+      {isDeveloper ? (
         <View style={s.card}>
           <Text style={s.h2}>Manage issue</Text>
           <Text style={s.label}>Change status</Text>
@@ -105,24 +139,24 @@ export default function IssueDetails() {
                 key={status}
                 label={status}
                 active={issue.status === status}
-                onPress={() => updateIssue(issue.id, { status })}
+                onPress={() => changeStatus(status)}
               />
             ))}
           </View>
-          <Text style={s.label}>Assign developer</Text>
-          <View style={[s.row, { flexWrap: 'wrap' }]}>
-            {['Unassigned', 'Jordan Lee'].map(assignee => (
-              <Chip
-                key={assignee}
-                label={assignee}
-                active={issue.assignee === assignee}
-                onPress={() => updateIssue(issue.id, { assignee })}
-              />
-            ))}
-          </View>
+          {issue.status === 'Resolved' && (
+            <Button
+              secondary
+              title="Reopen issue"
+              icon="refresh-outline"
+              onPress={() => changeStatus('Open')}
+            />
+          )}
+          <Text style={s.label}>Assignment</Text>
+          <Text style={s.bodyText}>Automatically assigned to the project developer.</Text>
           <Text style={s.small}>
-            Changes update the local project list immediately.
+            Status changes update automatically for connected members.
           </Text>
+          {!!updateError && <Text style={s.error}>{updateError}</Text>}
         </View>
       ) : (
         <View style={[s.card, s.row]}>

@@ -61,15 +61,17 @@ export default function ProjectIssues() {
           </View>
         </View>
         <View style={s.divider} />
-        <View style={s.between}>
-          <View style={s.row}>
-            <Icon name="key-outline" size={18} />
-            <Text style={s.small}>Join code</Text>
-            <Text style={{ fontWeight: '800', color: C.dark }}>
-              {project.code}
-            </Text>
+        {user?.role === 'Developer' && (
+          <View style={s.between}>
+            <View style={s.row}>
+              <Icon name="key-outline" size={18} />
+              <Text style={s.small}>Join code</Text>
+              <Text style={{ fontWeight: '800', color: C.dark }}>
+                {project.code}
+              </Text>
+            </View>
           </View>
-        </View>
+        )}
       </View>
 
       <View style={s.row}>

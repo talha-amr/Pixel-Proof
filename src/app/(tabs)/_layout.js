@@ -4,8 +4,9 @@ import { useApp } from '../../context/AppContext';
 import { C, Icon } from '../../components/UI';
 
 export default function TabLayout() {
-  const { user } = useApp();
+  const { user, loading } = useApp();
 
+  if (loading) return null;
   if (!user) {
     return <Redirect href="/" />;
   }
